@@ -1,5 +1,11 @@
 # Moonfall · Peggle Nights for Windows
 
+## [v0.6.0-beta.1 · Akari and Lunar Orbit](releases/v0.6.0-beta.1/)
+
+This source beta adds Akari as a twelfth character through five Challenges. Green splits the ball and lowers gravity for one shot. Akari has a separate Lunar Orbit banner and Marina keeps Electrobolt. Follow the linked build instructions to try it.
+
+## Earlier launcher · 0.4.1
+
 [Download Moonfall.exe](https://raw.githubusercontent.com/Jugaddict/Moonfall/main/Moonfall.exe) · **Experimental 0.4.1** · Unofficial, unsigned, no game files included. Requires your own Steam copy of Peggle Nights. Gameplay has not yet been verified in the live game.
 
 ## Moonfall Shrine
