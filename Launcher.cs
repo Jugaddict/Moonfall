@@ -144,6 +144,7 @@ partial class Launcher:Form {
  }
  class Release {public Version Version; public string Digest;}
  static async Task<Release> Latest(WebClient client){
+  ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
   var lines=(await client.DownloadStringTaskAsync(Feed+"latest.txt?t="+DateTime.UtcNow.ToString("yyyyMMddHHmm"))).Trim().Split('\n');
   if(lines.Length!=2||!Regex.IsMatch(lines[1].Trim(),"^[A-F0-9]{64}$"))throw new InvalidDataException("Invalid update manifest.");
   return new Release{Version=Version.Parse(lines[0].Trim()),Digest=lines[1].Trim()};
@@ -229,6 +230,7 @@ partial class Launcher:Form {
   try{Application.Run(new Launcher());return 0;}catch(Exception ex){MessageBox.Show(ex.Message);return 1;}
  }
 }
+
 
 
 

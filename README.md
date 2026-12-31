@@ -18,6 +18,8 @@ Pick a native master as the visual host. F8 in the foreground opens an additiona
 
 ## Maintenance
 
+If your copy displays Retry updates, download the current launcher from the link at the top. It uses TLS 1.2 for GitHub. Older launcher executables require that one manual replacement. No reinstall of the map is necessary.
+
 Updates check latest.txt on this repository and compare the archive against its SHA-256 before offering installation. This checks consistency, not independent publisher identity. Source and feed share a trust boundary. Review the release before installing. Updates cover the content and native components. Download a new launcher separately for launcher changes. Roll back restores the previous package with the current mode. Repair restores missing managed files. Conflicting files are left alone. Uninstall removes managed components and leaves other mods, saves, empty folders and any third-party runtime cache in place. **Vanilla** parks the Moonfall map outside the level pack directory and opens Nights through Steam. **Play map** or **Play as Akari** restores it. This only controls Moonfall, leaving third-party mods untouched.
 
 ## Rebuild
@@ -27,4 +29,5 @@ Use Visual Studio with x86 C++ tools and .NET Framework Roslyn. Clone [Haggle](h
 Compile Board.cs with Roslyn referencing IntelOrca.PeggleEdit.Tools.dll from [PeggleEdit 5.2.0](https://github.com/IntelOrca/PeggleEdit/releases/tag/v5.2.0), placing Board.exe alongside the editor tools. Run it from the Moonfall directory. In an x86 developer prompt run Native.cmd, then run Package.ps1 from PowerShell. Increment version.txt and update Changes.txt before packaging a new build. Publish the generated Moonfall.zip, latest.txt, Moonfall.exe and updated source together on main.
 
 Verified offline against PeggleEdit, native ability state tests and an isolated installer test. The installer tests also cover a failed write, externally modified maps and vanilla switching. Run Verify.exe --integration path-to-older-pack.zip --online after publishing to validate the live feed and roll back both install modes. Live loader, power dispatch, map playability and balance still need testing.
+
 
