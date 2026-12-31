@@ -1,0 +1,7 @@
+*.obj
+*.res
+Test.exe
+Verify.exe
+Haggle.exe
+Moonfall.dll
+Moonfall-Notices.txt
