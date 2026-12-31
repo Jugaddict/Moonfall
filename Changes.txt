@@ -1,1 +1,1 @@
-Moonfall Shrine - 97 pegs, one original board for Nights. Akari is an experimental guest power via Haggle. Native portraits stay unchanged. F8 switches guest mode. Use Quick Play only. No in-game verification yet.
+Moonfall 0.4.1 - Vanilla mode parks the map and starts the Steam game. Play map and Play as Akari restore it. Versioned downloads check the manifest and archive before installing. Launcher changes require the new Moonfall.exe. Character mode is experimental and has not been play-tested.

@@ -12,7 +12,7 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 using System.Threading.Tasks;
 
-class Launcher:Form {
+partial class Launcher:Form {
  const string Feed="https://raw.githubusercontent.com/Jugaddict/Moonfall/main/";
  static readonly string[] names={@"levelpacks\Moonfall.pak",@"mods\Moonfall.dll","Haggle.exe","Moonfall-Notices.txt"};
  static string root;
@@ -55,16 +55,40 @@ class Launcher:Form {
  static string Active=>Path.Combine(State,"active.zip");
  static string Previous=>Path.Combine(State,"previous.zip");
  static bool Full=>File.Exists(Path.Combine(State,"character"));
+ static string Parked=>Path.Combine(State,"Moonfall.pak.off");
+ static void RequireClosed(){
+  foreach(string p in new[]{"PeggleNights","Haggle","popcapgame1"})
+   if(Process.GetProcessesByName(p).Length>0)throw new Exception("Close Peggle and Haggle before changing files.");
+ }
+ static void SetMapEnabled(bool enabled){
+  if(root==null)throw new IOException("Select Peggle Nights first.");
+  if(!File.Exists(Active))return;
+  string live=PathOf(names[0]),from=enabled?Parked:live,to=enabled?live:Parked;
+  if(!File.Exists(from)){
+   if(!File.Exists(to))throw new IOException("The map is missing. Choose Repair.");
+   return;
+  }
+  RequireClosed();
+  foreach(var dir in new[]{State,PathOf("levelpacks")})
+   if((File.GetAttributes(dir)&FileAttributes.ReparsePoint)!=0)throw new IOException("Linked folders are unsupported.");
+  if(File.Exists(to)||Hash(File.ReadAllBytes(from))!=Hash(new Pack(File.ReadAllBytes(Active)).data[0]))
+   throw new IOException("Map conflict. Your files were left untouched.");
+  File.Move(from,to);
+ }
  static void Apply(byte[] bytes,bool full,bool test=false){
   if(!test){
    if(root==null||!File.Exists(PathOf("PeggleNights.exe")))throw new Exception("Select the Peggle Nights folder.");
-   foreach(string p in new[]{"PeggleNights","Haggle","popcapgame1"})
-    if(Process.GetProcessesByName(p).Length>0)throw new Exception("Close Peggle and Haggle before changing files.");
+   RequireClosed();
    if(full&&Hash(File.ReadAllBytes(PathOf("PeggleNights.exe")))!="98BB17B774EAF6EEB07DF5979E1F008846722C73DD31C0A6E2EEDE6933C38352")throw new Exception("Unverified game build. Use map only.");
   }
   var next=bytes==null?null:new Pack(bytes);
   var old=File.Exists(Active)?new Pack(File.ReadAllBytes(Active)):null;
   var paths=names.Select(PathOf).Concat(new[]{Active,Previous,Path.Combine(State,"character")}).ToArray();
+  if(old==null&&(File.Exists(Previous)||Full||File.Exists(Parked)))throw new IOException("Incomplete Moonfall install state. No changes made.");
+  if(old!=null&&File.Exists(Parked)){
+   if(File.Exists(paths[0]))throw new IOException("Both active and parked maps found. No changes made.");
+   paths[0]=Parked;
+  }
   foreach(string folder in new[]{State,PathOf("mods"),PathOf("levelpacks")})
    if(Directory.Exists(folder)&&(File.GetAttributes(folder)&FileAttributes.ReparsePoint)!=0)throw new IOException("Linked folders are unsupported.");
   bool had=Full;
@@ -101,9 +125,10 @@ class Launcher:Form {
  byte[] bundle;
  static bool Ask(string msg)=>MessageBox.Show(msg,"Moonfall",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes;
  void ShowState(){
-  status.Text=root==null?"Choose the folder containing PeggleNights.exe":(File.Exists(Active)?"Installed "+new Pack(File.ReadAllBytes(Active)).version+(Full?"   /   Akari enabled":"   /   Map only"):"Ready to install")+"    •    "+root;
+  status.Text=root==null?"Choose the folder containing PeggleNights.exe":(File.Exists(Active)?(File.Exists(Parked)?"Vanilla   /   ":"Installed ")+new Pack(File.ReadAllBytes(Active)).version+(Full?"   /   Akari enabled":"   /   Map only"):"Ready to install")+"    •    "+root;
  }
  void Launch(bool guest){
+  SetMapEnabled(true);ShowState();
   if(!guest){Process.Start("steam://run/3540");return;}
   if(!Full||!File.Exists(Active))throw new Exception("Install the experimental character first.");
   var pack=new Pack(File.ReadAllBytes(Active));
@@ -112,18 +137,34 @@ class Launcher:Form {
   var start=new ProcessStartInfo(PathOf("Haggle.exe")){WorkingDirectory=root,UseShellExecute=false};
   start.EnvironmentVariables["MOONFALL_AKARI"]="1";Process.Start(start);
  }
+ void Vanilla(){
+  SetMapEnabled(false);ShowState();
+  try{Process.Start("steam://run/3540");}
+  catch{SetMapEnabled(true);ShowState();throw;}
+ }
+ class Release {public Version Version; public string Digest;}
+ static async Task<Release> Latest(WebClient client){
+  var lines=(await client.DownloadStringTaskAsync(Feed+"latest.txt?t="+DateTime.UtcNow.ToString("yyyyMMddHHmm"))).Trim().Split('\n');
+  if(lines.Length!=2||!Regex.IsMatch(lines[1].Trim(),"^[A-F0-9]{64}$"))throw new InvalidDataException("Invalid update manifest.");
+  return new Release{Version=Version.Parse(lines[0].Trim()),Digest=lines[1].Trim()};
+ }
+ static async Task<byte[]> Download(WebClient client,Release release){
+  var bytes=await client.DownloadDataTaskAsync(Feed+"Moonfall.zip?sha256="+release.Digest);
+  Validate(bytes,release.Digest,release.Version);
+  return bytes;
+ }
  async Task Check(bool manual){
   update.Enabled=false;
   try{
    using(var client=new WebClient()){
     client.Headers["User-Agent"]="Moonfall-Launcher";
-    var lines=(await client.DownloadStringTaskAsync(Feed+"latest.txt")).Trim().Split('\n');
-    var v=Version.Parse(lines[0].Trim());
+    var release=await Latest(client);
+    var v=release.Version;
     if(v<=new Pack(bundle).version){update.Text="Check updates";if(manual)MessageBox.Show("Latest available pack: "+v);return;}
     update.Text="Get "+v;
     if(!manual)return;
-    var download=await client.DownloadDataTaskAsync(Feed+"Moonfall.zip");
-    Validate(download,lines[1].Trim(),v);
+    var download=await Download(client,release);
+    if(v<=new Pack(bundle).version)return;
     if(Ask(new Pack(download).notes+"\nInstall "+v+" from Jugaddict/Moonfall?")){
      Apply(download,Full);bundle=download;ShowState();update.Text="Check updates";
     }
@@ -147,12 +188,13 @@ class Launcher:Form {
   }
   Add("Install map only",326,183,202,()=>{Apply(bundle,false);ShowState();});
   Add("Install Akari (beta)",540,183,210,()=>{if(Ask("Install the map, experimental plug-in and third-party Haggle loader? This build has not been play-tested. Use a separate game profile.")){Apply(bundle,true);ShowState();}});
-  Add("Play via Steam",326,234,202,()=>Launch(false));
+  Add("Play map",326,234,98,()=>Launch(false));
+  Add("Vanilla",430,234,98,Vanilla);
   Add("Play as Akari",540,234,210,()=>Launch(true)).BackColor=Color.Teal;
   TextAt("97 PEGS    /    QUICK PLAY",283,28,10,Color.Aquamarine);
   update=Add("Check updates",20,323,145,async()=>await Check(true));
   Add("Repair",173,323,95,()=>{Apply(bundle,Full);ShowState();});
-  Add("Roll back",276,323,108,()=>{var b=File.ReadAllBytes(Previous);Apply(b,Full);bundle=b;ShowState();});
+  Add("Roll back",276,323,108,()=>{if(root==null||!File.Exists(Previous)){MessageBox.Show("No earlier update has been saved.");return;}var b=File.ReadAllBytes(Previous);Apply(b,Full);bundle=b;ShowState();});
   Add("Notes",392,323,95,()=>MessageBox.Show(new Pack(bundle).notes));
   Add("Folder",495,323,95,()=>{using(var d=new FolderBrowserDialog())if(d.ShowDialog()==DialogResult.OK&&File.Exists(Path.Combine(d.SelectedPath,"PeggleNights.exe"))){root=d.SelectedPath;bundle=File.Exists(Active)?File.ReadAllBytes(Active):Resource("pack");ShowState();}});
   Add("Uninstall",598,323,152,()=>{if(Ask("Remove managed files? Saves, other mods and Haggle's runtime cache stay in place.")){Apply(null,false);ShowState();}});
@@ -160,6 +202,9 @@ class Launcher:Form {
   Shown+=async(s,e)=>await Check(false);
  }
  [STAThread] static int Main(string[] args){
+#if VERIFY
+  if(args.Length>0&&args[0]=="--integration")return Integration(args).GetAwaiter().GetResult();
+#endif
   Application.EnableVisualStyles();root=Detect();
   if(args.Length>0&&args[0]=="--test"){
    Console.WriteLine(root);
@@ -184,5 +229,7 @@ class Launcher:Form {
   try{Application.Run(new Launcher());return 0;}catch(Exception ex){MessageBox.Show(ex.Message);return 1;}
  }
 }
+
+
 
 

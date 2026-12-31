@@ -1,10 +1,10 @@
 # Moonfall · Peggle Nights for Windows
 
-[Download Moonfall.exe](https://raw.githubusercontent.com/Jugaddict/Moonfall/main/Moonfall.exe) · **Experimental 0.4.0** · Unofficial, unsigned, no game files included. Requires your own Steam copy of Peggle Nights. Gameplay has not yet been verified in the live game.
+[Download Moonfall.exe](https://raw.githubusercontent.com/Jugaddict/Moonfall/main/Moonfall.exe) · **Experimental 0.4.1** · Unofficial, unsigned, no game files included. Requires your own Steam copy of Peggle Nights. Gameplay has not yet been verified in the live game.
 
 ## Moonfall Shrine
 
-Close the game, choose **Install map only**, then **Play via Steam**. Look for Moonfall in Quick Play's extra level packs. The 97-peg board uses an original shrine illustration and two rings of lanterns.
+Close the game, choose **Install map only**, then **Play map**. Look for Moonfall in Quick Play's extra level packs. The 97-peg board uses an original shrine illustration and two rings of lanterns.
 
 ![Moonfall Shrine](Shrine.png)
 
@@ -18,7 +18,7 @@ Pick a native master as the visual host. F8 in the foreground opens an additiona
 
 ## Maintenance
 
-Updates check latest.txt on this repository and compare the archive against its SHA-256 before offering installation. This checks consistency, not independent publisher identity. Source and feed share a trust boundary. Review the release before installing. Updates cover the content and native components. Download a new launcher separately for launcher changes. Roll back restores the previous package with the current mode. Repair restores missing managed files. Conflicting files are left alone. Uninstall removes managed components and leaves other mods, saves, empty folders and any third-party runtime cache in place. Steam play retains the map until uninstall.
+Updates check latest.txt on this repository and compare the archive against its SHA-256 before offering installation. This checks consistency, not independent publisher identity. Source and feed share a trust boundary. Review the release before installing. Updates cover the content and native components. Download a new launcher separately for launcher changes. Roll back restores the previous package with the current mode. Repair restores missing managed files. Conflicting files are left alone. Uninstall removes managed components and leaves other mods, saves, empty folders and any third-party runtime cache in place. **Vanilla** parks the Moonfall map outside the level pack directory and opens Nights through Steam. **Play map** or **Play as Akari** restores it. This only controls Moonfall, leaving third-party mods untouched.
 
 ## Rebuild
 
@@ -26,4 +26,5 @@ Use Visual Studio with x86 C++ tools and .NET Framework Roslyn. Clone [Haggle](h
 
 Compile Board.cs with Roslyn referencing IntelOrca.PeggleEdit.Tools.dll from [PeggleEdit 5.2.0](https://github.com/IntelOrca/PeggleEdit/releases/tag/v5.2.0), placing Board.exe alongside the editor tools. Run it from the Moonfall directory. In an x86 developer prompt run Native.cmd, then run Package.ps1 from PowerShell. Increment version.txt and update Changes.txt before packaging a new build. Publish the generated Moonfall.zip, latest.txt, Moonfall.exe and updated source together on main.
 
-Verified offline against PeggleEdit, native ability state tests and an isolated installer test. Live loader, power dispatch, map playability and balance still need testing.
+Verified offline against PeggleEdit, native ability state tests and an isolated installer test. The installer tests also cover a failed write, externally modified maps and vanilla switching. Run Verify.exe --integration path-to-older-pack.zip --online after publishing to validate the live feed and roll back both install modes. Live loader, power dispatch, map playability and balance still need testing.
+
